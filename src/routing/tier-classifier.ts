@@ -5,8 +5,8 @@
 //   1. Model chain. The primary rung, then each fallback rung in order. Each
 //      hop has the configured timeout. A timeout, a schema-invalid answer, an
 //      unknown tier, a thrown error or a provider out of usage moves to the
-//      next hop. A rung refused at load (subagent ban list, allowed-model list,
-//      no effort) is skipped without being called. The first hop that decides
+//      next hop. A rung refused at load (subagent ban list, no effort) is
+//      skipped without being called. The first hop that decides
 //      gives the tier, with the model's own `why` and `risk.reasons`.
 //   2. Unclassified. When no model hop decides, the task runs as `standard`
 //      and the cause is `unclassified` (CONTEXT.md, Unclassified task).
@@ -152,8 +152,8 @@ function loadRefusal(rung: string): string | undefined {
   if (!thinkingSuffix) {
     return refused(`a rung must be written provider/model:effort, with effort one of ${THINKING_LEVELS.join(", ")}`);
   }
-  // The subagent ban list and the allowed-model list, through the same
-  // resolver every delegation uses (ticket 04, ticket 21).
+  // The subagent ban list, through the same resolver every delegation uses
+  // (ticket 04, ticket 21, ADR 0023).
   const decision = resolveDelegationModel({ model: rung, source: "explicit" });
   return decision.ok ? undefined : refused(decision.message);
 }

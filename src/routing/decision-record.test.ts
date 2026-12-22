@@ -45,7 +45,6 @@ import {
 } from "./decision-record.ts";
 import { useOwnerBanLists } from "../fixtures/owner-ban-lists.ts";
 import { INSTALLED_MODEL_INFO } from "../fixtures/installed-model-info.ts";
-import { HARNESS_MODEL_SCOPE } from "../policy/model-resolution.ts";
 import { tierMapFromSettings } from "./tier-map.ts";
 
 useOwnerBanLists();
@@ -1102,7 +1101,7 @@ test("a record's drops name a banned dynamic rung by its band text", async () =>
     const personal = {
       orchestrator: { subagentBanList: ["fable", "astra", "sonnet-5-5"], routing: { enabled: true, tiers: { ...FIXTURE_TIERS, critical: ["anthropic/claude-sonnet-5-5:low-high", "openai-codex/gpt-6-sol:xhigh"] } } },
     };
-    const tierMap = tierMapFromSettings(personal, {}, { installedModels: INSTALLED_MODEL_INFO, modelScope: HARNESS_MODEL_SCOPE });
+    const tierMap = tierMapFromSettings(personal, {}, { installedModels: INSTALLED_MODEL_INFO });
     assert.ok(tierMap);
     writeDecisionRecord(dir, await liveInput({ tierMap, classification: await fixtureClassification(TASK, "elevated") }));
     const [record] = readRoutingRecords(dir);

@@ -7,9 +7,6 @@ import {
 } from "../fixtures/provider-double.ts";
 import { SUBSCRIPTION_TEST_MODEL } from "./live-model.ts";
 import {
-  allowListAdmitsProhibitedModel,
-  HARNESS_ALLOW_PATTERNS,
-  HARNESS_MODEL_SCOPE,
   isProhibitedModel,
   resolveDelegationModel,
 } from "./model-resolution.ts";
@@ -53,7 +50,8 @@ test("a model with no provider prefix is rejected, not guessed", () => {
   const decision = resolveDelegationModel({ model: "claude-sonnet-5", source: "explicit" });
   assert.equal(decision.ok, false);
   assert.ok(!decision.ok);
-  assert.equal(decision.code, "out_of_scope");
+  assert.equal(decision.code, "missing_model");
+  assert.match(decision.message, /does not name a provider/);
 });
 
 // ---------------------------------------------------------------------------
@@ -74,17 +72,6 @@ for (const [label, model] of [
   });
 }
 
-test("checkModelScope no-ops on a missing model, so the harness must catch it", async () => {
-  // Guards the reason the check above exists. If checkModelScope ever starts
-  // rejecting a missing model itself, this fails and the harness check can
-  // be revisited rather than silently duplicating it.
-  const { checkModelScope } = await import(
-    "../models/model-scope.ts"
-  );
-  assert.equal(checkModelScope(undefined, HARNESS_MODEL_SCOPE, "explicit"), undefined);
-  assert.equal(checkModelScope("", HARNESS_MODEL_SCOPE, "explicit"), undefined);
-});
-
 // ---------------------------------------------------------------------------
 // Prohibited models: Fable and Astra
 // ---------------------------------------------------------------------------
@@ -97,12 +84,12 @@ for (const model of PROHIBITED_IDS) {
       assert.ok(!decision.ok);
       assert.equal(decision.code, "out_of_scope");
       assert.equal(decision.requestedModel, model);
-      assert.deepEqual(decision.allowedPatterns, [...HARNESS_ALLOW_PATTERNS]);
+      assert.match(decision.message, /subagent ban list entry/);
     });
   }
 }
 
-test("prohibited names inside allowed families are refused before scope matching", () => {
+test("prohibited names inside other model families are refused by name", () => {
   const hypothetical = [
     "anthropic/claude-opus-fable-6",
     "anthropic/claude-sonnet-5-astra",
@@ -121,20 +108,16 @@ test("prohibited names inside allowed families are refused before scope matching
   }
 });
 
-test("an exact allow-list entry cannot authorize a prohibited name", () => {
-  const model = "anthropic/claude-opus-fable-6";
-  const decision = resolveDelegationModel({
-    model,
-    source: "explicit",
-    scope: { enforce: true, strict: true, allow: [model] },
-  });
-  assert.ok(!decision.ok);
-  assert.equal(decision.code, "out_of_scope");
-  assert.match(decision.message, /prohibited by name/);
-});
-
-test("safe ids in allowed families remain delegatable", () => {
-  for (const model of ["anthropic/claude-opus-5", "openai-codex/gpt-6-sol"]) {
+test("any id the ban list does not name is delegatable, whatever its family or version (ADR 0023)", () => {
+  for (const model of [
+    "anthropic/claude-opus-5",
+    "openai-codex/gpt-6-sol",
+    "openai-codex/gpt-6.1-sol",
+    "openai-codex/gpt-6-1-sol:high",
+    "openai-codex/gpt-7",
+    "anthropic/claude-mythos-1",
+    "google/gemini-3.1-pro-preview",
+  ]) {
     assert.ok(resolveDelegationModel({ model, source: "explicit" }).ok, model);
   }
 });
@@ -153,76 +136,7 @@ test("prohibited models are rejected with a thinking suffix and in any case", ()
   }
 });
 
-test("strict mode is what makes an inherited prohibited model an error, not a warning", async () => {
-  const { checkModelScope } = await import(
-    "../models/model-scope.ts"
-  );
-  const allow = [...HARNESS_ALLOW_PATTERNS];
-  for (const model of ["anthropic/claude-fable-5", "openai-codex/gpt-6-astra"]) {
-    // Without strict, inherited is only a warn -- that is
-    // the hole this ticket closes.
-    assert.equal(
-      checkModelScope(model, { enforce: true, allow }, "inherited")?.severity,
-      "warn",
-    );
-    assert.equal(
-      checkModelScope(model, HARNESS_MODEL_SCOPE, "inherited")?.severity,
-      "error",
-    );
-  }
-});
-
-test("enforcement is genuinely on: without enforce, nothing is rejected", async () => {
-  const { checkModelScope } = await import(
-    "../models/model-scope.ts"
-  );
-  assert.equal(
-    checkModelScope("openai-codex/gpt-6-astra", { allow: [...HARNESS_ALLOW_PATTERNS] }, "explicit"),
-    undefined,
-  );
-  assert.equal(HARNESS_MODEL_SCOPE.enforce, true);
-  assert.equal(HARNESS_MODEL_SCOPE.strict, true);
-});
-
-// ---------------------------------------------------------------------------
-// The allow list itself must not admit a prohibited model
-// ---------------------------------------------------------------------------
-
-test("the harness allow list admits no prohibited model in the real registry", () => {
-  const admitted = allowListAdmitsProhibitedModel(
-    HARNESS_ALLOW_PATTERNS,
-    INSTALLED_MODEL_IDS,
-  );
-  assert.deepEqual(admitted, []);
-});
-
-test("the audit catches the obvious-but-wrong allow patterns", () => {
-  // Not hypothetical: anthropic/claude-fable-5, anthropic/claude-fable-5-1 and
-  // openai-codex/gpt-6-astra are all really in this installation's registry.
-  assert.deepEqual(allowListAdmitsProhibitedModel(["anthropic/*"], INSTALLED_MODEL_IDS), [
-    "anthropic/claude-fable-5",
-    "anthropic/claude-fable-5-1",
-  ]);
-  assert.deepEqual(allowListAdmitsProhibitedModel(["anthropic/claude-*"], INSTALLED_MODEL_IDS), [
-    "anthropic/claude-fable-5",
-    "anthropic/claude-fable-5-1",
-  ]);
-  assert.deepEqual(
-    allowListAdmitsProhibitedModel(["openai-codex/*"], INSTALLED_MODEL_IDS),
-    ["openai-codex/gpt-6-astra"],
-  );
-  assert.deepEqual(
-    allowListAdmitsProhibitedModel(["openai-codex/gpt-6-*"], INSTALLED_MODEL_IDS),
-    ["openai-codex/gpt-6-astra"],
-  );
-  assert.deepEqual(allowListAdmitsProhibitedModel(["*"], INSTALLED_MODEL_IDS), [
-    "anthropic/claude-fable-5",
-    "anthropic/claude-fable-5-1",
-    "openai-codex/gpt-6-astra",
-  ]);
-});
-
-test("the allow list refuses exactly the prohibited models in the real registry", () => {
+test("the ban list refuses exactly the prohibited models in the real registry", () => {
   const refused = INSTALLED_MODEL_IDS.filter(
     (id) => !resolveDelegationModel({ model: id, source: "explicit" }).ok,
   );
@@ -249,34 +163,16 @@ test("the allow list refuses exactly the prohibited models in the real registry"
   }
 });
 
-test("the gpt-6 routes are granted by exact id, and the family pattern stays refused", () => {
-  // The owner chose these two for agent work. An exact grant cannot widen.
-  for (const id of ["openai-codex/gpt-6-luna", "openai-codex/gpt-6-sol"]) {
-    assert.ok(
-      (HARNESS_ALLOW_PATTERNS as readonly string[]).includes(id),
-      `${id} must be granted as an exact id, not through a pattern`,
-    );
-    assert.ok(resolveDelegationModel({ model: id, source: "explicit" }).ok, `${id} is delegatable`);
+test("every gpt-6 route except Astra is delegatable, and Astra stays refused by the ban list alone", () => {
+  for (const id of INSTALLED_MODEL_IDS.filter((model) => model.startsWith("openai-codex/gpt-6"))) {
+    const decision = resolveDelegationModel({ model: id, source: "explicit" });
+    assert.equal(decision.ok, !isProhibitedModel(id), id);
   }
-
-  // The family pattern that would have covered them is absent from the allow
-  // list, and the audit says why: it admits Astra.
-  assert.ok(
-    !(HARNESS_ALLOW_PATTERNS as readonly string[]).includes("openai-codex/gpt-6-*"),
-    "the gpt-6 family pattern must never be granted",
-  );
-  assert.deepEqual(
-    allowListAdmitsProhibitedModel(["openai-codex/gpt-6-*"], INSTALLED_MODEL_IDS),
-    ["openai-codex/gpt-6-astra"],
-  );
-
-  // So Astra is still rejected under the real allow list, explicitly and
-  // inherited alike, even though its two siblings are now granted.
   for (const source of ["explicit", "inherited"] as const) {
     const decision = resolveDelegationModel({ model: "openai-codex/gpt-6-astra", source });
-    assert.equal(decision.ok, false);
     assert.ok(!decision.ok);
     assert.equal(decision.code, "out_of_scope");
+    assert.match(decision.message, /subagent ban list entry 'astra'/);
   }
 });
 

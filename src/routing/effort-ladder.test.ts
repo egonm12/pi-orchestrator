@@ -4,7 +4,6 @@ import { buildCatalog } from "../catalog/model-catalog.ts";
 import { INSTALLED_MODEL_IDS } from "../fixtures/installed-models.ts";
 import { INSTALLED_MODEL_INFO } from "../fixtures/installed-model-info.ts";
 import { DEFAULT_BAN_LISTS } from "../policy/ban-lists.ts";
-import { HARNESS_MODEL_SCOPE } from "../policy/model-resolution.ts";
 import { authorizeRecipient, emptyAuthorization, grantOwnerApproval } from "../recipients/authorization.ts";
 import { NO_BUDGET_CONSTRAINT } from "../recipients/authorized-delegation.ts";
 import { nextRungAfterFailure } from "./effort-ladder.ts";
@@ -37,7 +36,6 @@ function evidence(overrides: Partial<RouterEvidence> = {}): RouterEvidence {
     allowance: NO_BUDGET_CONSTRAINT,
     authorization,
     banLists: DEFAULT_BAN_LISTS,
-    modelScope: HARNESS_MODEL_SCOPE,
     ...overrides,
   };
 }
@@ -48,7 +46,7 @@ function tierMapWith(elevated: readonly string[]): ResolvedTierMap {
     standard: ["openai-codex/gpt-6-luna:medium"],
     elevated,
     critical: ["openai-codex/gpt-6-sol:xhigh"],
-  } } } }, undefined, { installedModels: INSTALLED_MODEL_INFO, modelScope: HARNESS_MODEL_SCOPE, banLists: DEFAULT_BAN_LISTS });
+  } } } }, undefined, { installedModels: INSTALLED_MODEL_INFO, banLists: DEFAULT_BAN_LISTS });
   assert.ok(map, "expected a resolved tier map");
   return map;
 }

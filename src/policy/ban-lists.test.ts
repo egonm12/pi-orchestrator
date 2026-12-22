@@ -22,7 +22,6 @@ import {
   type BanLists,
 } from "./ban-lists.ts";
 import {
-  allowListAdmitsProhibitedModel,
   isProhibitedModel,
   resolveDelegationModel,
 } from "./model-resolution.ts";
@@ -165,14 +164,6 @@ test("matching is case-insensitive substring on the model id with the thinking s
   assert.equal(isProhibitedModel("anthropic/claude-sonnet-5", { subagentBanList: ["SONNET"], sessionBanList: [] }), true);
   // The suffix is not part of the id: an entry naming only the effort bans nothing.
   assert.equal(isProhibitedModel("anthropic/claude-haiku-4-5:high", { subagentBanList: ["high"], sessionBanList: [] }), false);
-});
-
-test("the allow-list audit reads the same configured subagent ban list", () => {
-  assert.deepEqual(allowListAdmitsProhibitedModel(["anthropic/claude-sonnet-*"], INSTALLED_MODEL_IDS), []);
-  configureBanLists(WITH_SONNET);
-  const admitted = allowListAdmitsProhibitedModel(["anthropic/claude-sonnet-*"], INSTALLED_MODEL_IDS);
-  assert.ok(admitted.length > 0);
-  assert.ok(admitted.every((id) => id.includes("sonnet")));
 });
 
 // ---------------------------------------------------------------------------

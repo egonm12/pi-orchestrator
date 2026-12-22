@@ -3,7 +3,6 @@ import { dirname, join } from "node:path";
 import { readFact } from "../catalog/epistemic.ts";
 import { buildCatalog, lookup } from "../catalog/model-catalog.ts";
 import { isProhibitedModel, type BanLists } from "../policy/ban-lists.ts";
-import { HARNESS_MODEL_SCOPE } from "../policy/model-resolution.ts";
 import {
   authorizeRecipient,
   grantOwnerApproval,
@@ -15,7 +14,6 @@ import { RISK_TIERS, type RiskTier } from "../routing/tiers.ts";
 import { THINKING_LEVELS, getSupportedThinkingLevels, type ModelInfo, type ThinkingLevel } from "../models/model-info.ts";
 import { dynamicRungRefusal } from "../models/effort-capability.ts";
 import { tierMapFromSettings } from "../routing/tier-map.ts";
-import { checkModelScope } from "../models/model-scope.ts";
 import { isAutoModel } from "../router/auto-model.ts";
 import { isDynamicRung, modelIdFromRung, thinkingLevelFromRung } from "./rungs.ts";
 
@@ -145,7 +143,6 @@ export function eligibleRoutingModels(installed: readonly ModelInfo[], banLists:
   for (const model of installed) {
     if (isAutoModel(model)) { skipped.push(`${model.fullId}: orchestrator auto model`); continue; }
     if (isProhibitedModel(model.fullId, banLists)) { skipped.push(`${model.fullId}: subagent ban list`); continue; }
-    if (checkModelScope(model.fullId, HARNESS_MODEL_SCOPE, "explicit")?.severity === "error") { skipped.push(`${model.fullId}: allowed-model list`); continue; }
     eligible.push(model);
   }
   return {
@@ -161,8 +158,8 @@ export function eligibleRoutingModels(installed: readonly ModelInfo[], banLists:
   };
 }
 
-/** A starter tier map from the installed models: those the allowed-model
- *  list and the ban list admit and whose published price is known, cheapest
+/** A starter tier map from the installed models: those the ban list
+ *  admits and whose published price is known, cheapest
  *  first. Mechanical takes the cheapest two, standard the middle, elevated
  *  and critical the two most expensive at rising effort. The classifier runs
  *  on the cheapest. `undefined` when no installed model qualifies. */

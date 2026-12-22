@@ -10,7 +10,6 @@
  *  first one it fails. */
 export const REMOVAL_REASONS = [
   "subagent ban list",
-  "allowed-model list",
   "provider out of usage",
   "provider throttled",
   "context window",
@@ -27,3 +26,10 @@ export const MAX_NOT_LISTED = "max not listed";
 export const LADDER_SKIP_REASONS = [...REMOVAL_REASONS, MAX_NOT_LISTED] as const;
 
 export type LadderSkipReason = (typeof LADDER_SKIP_REASONS)[number];
+
+/** A reason the router no longer writes. ADR 0023 removed the internal
+ *  allowed-model list; records written before it stay readable. */
+export const RETIRED_SKIP_REASONS = ["allowed-model list"] as const;
+
+/** Every reason a stored effort-ladder record may carry. */
+export const RECORDED_SKIP_REASONS = [...LADDER_SKIP_REASONS, ...RETIRED_SKIP_REASONS] as const;

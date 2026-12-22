@@ -10,5 +10,5 @@ LiteLLM's auto-routing supports Jev (TypeSafe) and other System-One decision eng
 ## Consequences
 
 - Every routing decision costs one small model call, charged to the task allowance, so it is visible and never free.
-- The classifier model is a rung like any other: it must pass the subagent ban list and the allowed-model list.
+- The classifier model is a rung like any other: it must pass the subagent ban list (the allowed-model list is gone, see ADR 0023).
 - Revisit if a decision engine reaches comparable sealed accuracy; the classifier is behind one setting.

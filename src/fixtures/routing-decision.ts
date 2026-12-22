@@ -1,7 +1,6 @@
 import { OWNER_BAN_LIST_SETTINGS, OWNER_BAN_LISTS } from "./owner-ban-lists.ts";
 import { newTaskLedger, TaskAllowanceOwner } from "../budget/task-allowance.ts";
 import { buildCatalog } from "../catalog/model-catalog.ts";
-import { HARNESS_MODEL_SCOPE } from "../policy/model-resolution.ts";
 import { authorizeRecipient, emptyAuthorization, grantOwnerApproval } from "../recipients/authorization.ts";
 import { NO_BUDGET_CONSTRAINT } from "../recipients/authorized-delegation.ts";
 import type { RiskTier } from "../routing/tiers.ts";
@@ -49,7 +48,6 @@ export const FIXTURE_PROJECT_SETTINGS = {
 export function fixtureTierMap(personal: unknown = fixturePersonalSettings(), project: unknown = FIXTURE_PROJECT_SETTINGS): ResolvedTierMap {
   const map = tierMapFromSettings(personal, project, {
     installedModels: INSTALLED_MODEL_INFO,
-    modelScope: HARNESS_MODEL_SCOPE,
     banLists: OWNER_BAN_LISTS,
   });
   if (!map) throw new Error("fixture tier map did not resolve");
@@ -124,7 +122,6 @@ export function fixtureRoute(
       allowance: NO_BUDGET_CONSTRAINT,
       authorization: authorizedFor(["anthropic", "openai-codex"]),
       banLists: OWNER_BAN_LISTS,
-      modelScope: HARNESS_MODEL_SCOPE,
     },
   });
 }

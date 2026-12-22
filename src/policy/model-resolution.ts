@@ -1,12 +1,4 @@
 import { appendFileSync } from "node:fs";
-import {
-  checkModelScope,
-  matchesScopePattern,
-} from "../models/model-scope.ts";
-import type {
-  ModelScopeConfig,
-  ModelSource,
-} from "../models/model-scope.ts";
 import { splitKnownThinkingSuffix } from "../models/model-info.ts";
 import type { Availability } from "../fixtures/provider-double.ts";
 import { isProhibitedModel, subagentBanListEntry } from "./ban-lists.ts";
@@ -18,44 +10,19 @@ export { isProhibitedModel };
 // Ticket 04: every delegation names the provider and model it goes to, so
 // assignments and failures are explainable.
 //
-// The scope decision is the allowed-model match in ../models/model-scope.ts.
+// The owner's subagent ban list (./ban-lists.ts) is the only rule that refuses
+// a model by name (ADR 0023). There is no internal allow list: a model the
+// owner configured is admitted whatever its name, and the later checks
+// (installed, usage, context window, allowance, approved recipient) still
+// apply where the caller runs them.
 
-// Name-based prohibition (the subagent ban list, ./ban-lists.ts) is
-// independent of the allow patterns, which have no deny field
-// (`ModelScopeRule` in ../models/model-scope.ts).
-
-// Enumerated deliberately narrowly. `anthropic/*` and `openai-codex/*` are
-// both WRONG here and the audit test proves it: this registry really contains
-// anthropic/claude-fable-5, anthropic/claude-fable-5-1 and
-// openai-codex/gpt-6-astra.
-//
-// `openai-codex/gpt-6-*` is absent for the same reason -- it would admit
-// gpt-6-astra. The owner chose gpt-6-luna and gpt-6-sol for agent work, so
-// they are granted as EXACT ids instead: an exact grant cannot widen, and
-// gpt-6-astra stays refused because nothing names it.
-export const HARNESS_ALLOW_PATTERNS = [
-  "anthropic/claude-haiku-*",
-  "anthropic/claude-opus-*",
-  "anthropic/claude-sonnet-*",
-  "openai-codex/gpt-5.*",
-  "openai-codex/gpt-6-luna",
-  "openai-codex/gpt-6-sol",
-] as const;
-
-// enforce: true  -- scope checks are opt-in; without it checkModelScope is a
-//                   no-op.
-// strict: true   -- without it an INHERITED out-of-scope model is only a
-//                   `warn`. The user's prohibition must
-//                   hold regardless of how the model was reached, so
-//                   inherited must be an error too.
-export const HARNESS_MODEL_SCOPE: ModelScopeConfig = {
-  enforce: true,
-  strict: true,
-  allow: [...HARNESS_ALLOW_PATTERNS],
-};
+/** Who chose the model: the caller explicitly, or by inheritance. */
+export type ModelSource = "explicit" | "inherited";
 
 export type DelegationFailureCode =
   | "missing_model"
+  /** On the subagent ban list. The code predates ADR 0023 and is kept so
+   *  delegation records keep one meaning per code. */
   | "out_of_scope"
   | "unavailable"
   | "throttled"
@@ -82,42 +49,26 @@ export interface RejectedDelegation {
   requestedModel?: string;
   message: string;
   source: ModelSource;
-  allowedPatterns?: string[];
   retryAfterSeconds?: number;
 }
 
 export type DelegationDecision = ResolvedDelegation | RejectedDelegation;
 
-/** Audit helper: does `allow` admit any model on the subagent ban list?
- *  Returns the offending ids. Empty means the allow list is safe. */
-export function allowListAdmitsProhibitedModel(
-  allow: readonly string[],
-  knownModelIds: readonly string[],
-): string[] {
-  return knownModelIds.filter(
-    (id) =>
-      isProhibitedModel(id) &&
-      allow.some((pattern) => matchesScopePattern(id, pattern)),
-  );
-}
-
 export interface DelegationRequest {
   /** Absent/blank is a hard failure, never an inherited or default model. */
   model?: string;
   source: ModelSource;
-  scope?: ModelScopeConfig;
   /** Optional availability probe. Omitted means "not checked here". */
   availability?: (baseModel: string) => Availability;
 }
 
 export function resolveDelegationModel(request: DelegationRequest): DelegationDecision {
-  const { source, scope = HARNESS_MODEL_SCOPE } = request;
+  const { source } = request;
   const requested = request.model?.trim();
 
-  // checkModelScope returns undefined for a falsy model,
-  // so a missing model would pass the scope check silently and then inherit
-  // from agent frontmatter / defaultModel / the parent session. That is the
-  // exact fall-through this ticket forbids, so it is rejected here first.
+  // A missing model would otherwise inherit from agent frontmatter /
+  // defaultModel / the parent session. That is the exact fall-through this
+  // ticket forbids, so it is rejected here first.
   if (!requested) {
     return {
       ok: false,
@@ -140,19 +91,6 @@ export function resolveDelegationModel(request: DelegationRequest): DelegationDe
       message:
         `pi-orchestration-harness: model '${requested}' is prohibited by name ` +
         `(subagent ban list entry '${subagentBanListEntry(baseModel)}'); it is never delegated.`,
-      allowedPatterns: [...(scope.allow ?? [])],
-    };
-  }
-
-  const violation = checkModelScope(requested, scope, source);
-  if (violation && violation.severity === "error") {
-    return {
-      ok: false,
-      code: "out_of_scope",
-      requestedModel: requested,
-      source,
-      message: violation.message,
-      allowedPatterns: violation.allowedPatterns,
     };
   }
 

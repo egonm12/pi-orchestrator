@@ -13,6 +13,8 @@ import {
   type OwnerApproval,
   type RecipientAuthorization,
 } from "../recipients/authorization.ts";
+import { OWNER_BAN_LISTS } from "../fixtures/owner-ban-lists.ts";
+import { configureBanLists, resetBanLists } from "../policy/ban-lists.ts";
 import { delegateNamedModel } from "../recipients/authorized-delegation.ts";
 import {
   ALLOWANCE_SCHEMA_VERSION,
@@ -1235,7 +1237,9 @@ test("a metered delegation past the allowance is refused by the real gate, not m
   assert.match(outcome.message, /task allowance 'task-alpha'/);
 });
 
-test("a prohibited model is reported as prohibited even when the allowance is exhausted", () => {
+test("a prohibited model is reported as prohibited even when the allowance is exhausted", (t) => {
+  configureBanLists(OWNER_BAN_LISTS);
+  t.after(resetBanLists);
   // Order matters: ticket 04 runs first, so an exhausted budget cannot mask a
   // prohibition, and a prohibition is never reported as a money problem.
   const exhausted = newTaskLedger({ taskId: "task-alpha", allowanceUsd: 0, now: NOW });

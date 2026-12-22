@@ -183,7 +183,7 @@ A review that ran on the implementer's own rung because routing could not choose
 A verdict whose delegation id matches no decision record. Kept and counted, never dropped or guessed onto a decision.
 
 **Hard filter**:
-A rule that removes rungs before the tier choice and that no preference can override: the subagent ban list, the allowed-model list, usage limits, context window, task budget and approved recipients.
+A rule that removes rungs before the tier choice and that no preference can override: the subagent ban list, usage limits, context window, task budget and approved recipients.
 
 **Usage observation**:
 The latest known state of one provider's usage for the owner's account: available, low, exhausted or throttled, with the effective percentage left and the reset time when known. Learned from limit errors and response headers, shared by all the owner's sessions and projects. An exhausted or throttled provider is removed by a hard filter until its limit lifts. Response headers only ever give available or low (under 10% left), from a success response, attributed to the provider of the request in flight; they never end a limit an error reported while it holds, in whichever order sessions record the two. The effective percentage is the lowest remaining percentage among the quota windows reported by the provider: Anthropic's 5-hour and 7-day windows, or Codex's primary and secondary windows. If a window is missing, a known window still applies. A header-derived percentage is current until the earlier of its reported window reset and five hours after observation.

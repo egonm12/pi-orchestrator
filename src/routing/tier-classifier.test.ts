@@ -409,14 +409,22 @@ test("a configured ban list entry refuses a rung the defaults would admit", asyn
   assert.deepEqual(calls.map((call) => call.rung), [HAIKU]);
 });
 
-test("a classifier rung outside the allowed-model list is refused at load and routing falls to the next hop", async () => {
-  const outside = "google/gemini-2.5-pro:low";
-  const chain = loadClassifierChain(config(outside, [LUNA]));
-  assert.match(chain.refusals[0]!.error, /classifier rung 'google\/gemini-2.5-pro:low' refused at load/);
-  assert.match(chain.refusals[0]!.error, /outside the configured subagent model scope/);
-  const { record, calls } = await classify(PLAIN_TASK, config(outside, [LUNA]), { [LUNA]: { answer: answer("standard") } });
-  assert.equal(record.cause, `model:${LUNA}`);
-  assert.deepEqual(calls.map((call) => call.rung), [LUNA]);
+test("a classifier rung of any family or version the ban list does not name loads and is called (ADR 0023)", async () => {
+  const rung = "google/gemini-2.5-pro:low";
+  const chain = loadClassifierChain(config(rung, [LUNA]));
+  assert.deepEqual(chain.refusals, []);
+  // The allowance still has to bound the call's cost. The vendored snapshot has
+  // no Google prices, so the test supplies one.
+  const catalog = buildCatalog({ modelIds: ["google/gemini-2.5-pro", "openai-codex/gpt-6-luna"] });
+  const gemini = catalog.entries["google/gemini-2.5-pro"]!;
+  const priced: CatalogEntry = { ...gemini, publishedListPrice: known({ inputUsdPerMTok: 1, outputUsdPerMTok: 10 }, "operator-configured", new Date().toISOString()) };
+  const budget: Allowance = {
+    owner: new TaskAllowanceOwner(newTaskLedger({ taskId: "ban-list-only", allowanceUsd: 5 })),
+    catalog: { ...catalog, entries: { ...catalog.entries, "google/gemini-2.5-pro": priced } },
+  };
+  const { record, calls } = await classify(PLAIN_TASK, config(rung, [LUNA]), { [rung]: { answer: answer("standard") } }, budget);
+  assert.equal(record.cause, `model:${rung}`);
+  assert.deepEqual(calls.map((call) => call.rung), [rung]);
 });
 
 test("a classifier rung without an effort is refused at load", () => {

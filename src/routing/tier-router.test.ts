@@ -11,7 +11,6 @@ import { INSTALLED_MODEL_IDS } from "../fixtures/installed-models.ts";
 import { INSTALLED_MODEL_INFO } from "../fixtures/installed-model-info.ts";
 import { fixtureRoute, fixtureTierMap } from "../fixtures/routing-decision.ts";
 import { DEFAULT_BAN_LISTS } from "../policy/ban-lists.ts";
-import { HARNESS_MODEL_SCOPE } from "../policy/model-resolution.ts";
 import { authorizeRecipient, emptyAuthorization, grantOwnerApproval, type RecipientAuthorization } from "../recipients/authorization.ts";
 import { NO_BUDGET_CONSTRAINT, type AuthorizedDelegationOutcome } from "../recipients/authorized-delegation.ts";
 import { tierMapFromSettings, type ResolvedTierMap } from "./tier-map.ts";
@@ -45,7 +44,6 @@ type Tiers = Record<keyof typeof TIERS, readonly string[]>;
 function tierMap(tiers: Tiers = TIERS): ResolvedTierMap {
   const map = tierMapFromSettings({ orchestrator: { routing: { enabled: true, tiers } } }, undefined, {
     installedModels: INSTALLED_MODEL_INFO,
-    modelScope: HARNESS_MODEL_SCOPE,
     banLists: DEFAULT_BAN_LISTS,
   });
   assert.ok(map, "expected a resolved tier map");
@@ -83,7 +81,6 @@ function evidence(overrides: Partial<RouterEvidence> = {}): RouterEvidence {
     allowance: NO_BUDGET_CONSTRAINT,
     authorization: authorizedFor(["anthropic", "openai-codex"]),
     banLists: DEFAULT_BAN_LISTS,
-    modelScope: HARNESS_MODEL_SCOPE,
     ...overrides,
   };
 }
@@ -219,10 +216,10 @@ test("a banned rung is removed with the reason 'subagent ban list'", () => {
   assertOnlyLunaRemoved(decision, "subagent ban list", /subagent ban list entry 'luna'/);
 });
 
-test("a rung outside the allowed-model list is removed with the reason 'allowed-model list'", () => {
-  const scope = { enforce: true, strict: true, allow: ["anthropic/claude-sonnet-*"] };
-  const decision = routeTier(input("standard", { modelScope: scope }));
-  assertOnlyLunaRemoved(decision, "allowed-model list", /outside the configured subagent model scope/);
+test("no rung is removed for its name unless the ban list names it (ADR 0023)", () => {
+  const decision = routeTier(input("standard"));
+  assert.equal(decision.ok && decision.rung.model, LUNA);
+  assert.deepEqual(decision.ok && decision.removed, []);
 });
 
 test("a rung whose provider is out of usage is removed with the reason 'provider out of usage'", () => {
@@ -309,23 +306,13 @@ test("the context window boundary is exact: a prompt needing exactly the window 
   assert.match(over.ok ? over.removed[0]?.detail ?? "" : "", /smaller than the 200001 tokens needed/);
 });
 
-test("a rung failing several filters is removed by the first in order: ban list before scope, scope before usage", () => {
-  const sonnetOnly = { enforce: true, strict: true, allow: ["anthropic/claude-sonnet-*"] };
-
-  // Luna is both banned and outside the allowed-model list: the ban reports.
-  const bannedAndOutOfScope = routeTier(input("standard", {
+test("a rung failing several filters is removed by the first in order: ban list before usage", () => {
+  // Luna is both banned and its provider is out of usage: the ban reports.
+  const bannedAndOutOfUsage = routeTier(input("standard", {
     banLists: { subagentBanList: ["luna"], sessionBanList: [] },
-    modelScope: sonnetOnly,
-  }));
-  assertOnlyLunaRemoved(bannedAndOutOfScope, "subagent ban list", /subagent ban list entry 'luna'/);
-
-  // Luna is both outside the allowed-model list and its provider is out of
-  // usage: the allowed-model list reports.
-  const outOfScopeAndOutOfUsage = routeTier(input("standard", {
-    modelScope: sonnetOnly,
     providerUsage: { "openai-codex": { state: "out-of-usage" } },
   }));
-  assertOnlyLunaRemoved(outOfScopeAndOutOfUsage, "allowed-model list", /outside the configured subagent model scope/);
+  assertOnlyLunaRemoved(bannedAndOutOfUsage, "subagent ban list", /subagent ban list entry 'luna'/);
 });
 
 test("a rung with an unknown context window is neither removed nor preferred for it", () => {

@@ -7,10 +7,6 @@ import {
 } from "../models/model-info.ts";
 import { dynamicRungRefusal } from "../models/effort-capability.ts";
 import {
-  checkModelScope,
-  type ModelScopeCheckRule,
-} from "../models/model-scope.ts";
-import {
   banListsFromSettings,
   isProhibitedModel,
   personalAgentDir,
@@ -19,7 +15,6 @@ import {
   type BanListSources,
   type BanLists,
 } from "../policy/ban-lists.ts";
-import { HARNESS_MODEL_SCOPE } from "../policy/model-resolution.ts";
 import { RISK_TIERS, type RiskTier } from "./tiers.ts";
 
 // Ticket 22, ADR 0001: the owner-written tier map.
@@ -35,8 +30,9 @@ import { RISK_TIERS, type RiskTier } from "./tiers.ts";
 // `ignoredProjectKeys`.
 //
 // Every rung must pass the subagent ban list (`isProhibitedModel`, reading the
-// personal `orchestrator.subagentBanList`), the allowed-model list (ticket 04's
-// scope, `checkModelScope`) and name an installed model. A failing rung, from
+// personal `orchestrator.subagentBanList`) and name an installed model. The
+// ban list is the only rule that drops a rung by its name (ADR 0023): an
+// installed model the owner configured is kept whatever it is called. A failing rung, from
 // either file, is dropped with its reason so a wrong map stays visible in the
 // decision record (ADR 0001). A project tier emptied by drops inherits the
 // personal tier; a personal tier emptied by drops has nothing to inherit and
@@ -86,7 +82,7 @@ export interface TierRung {
   readonly origin: RungOrigin;
 }
 
-export type RungDropReason = "subagent ban list" | "allowed-model list" | "not installed";
+export type RungDropReason = "subagent ban list" | "not installed";
 
 export type TierMapDrop =
   | {
@@ -106,7 +102,6 @@ export interface ResolvedTierMap {
 
 export interface TierMapInputs {
   readonly installedModels: readonly ModelInfo[];
-  readonly modelScope?: ModelScopeCheckRule;
   readonly banLists?: BanLists;
 }
 
@@ -233,11 +228,9 @@ function parsedTier(file: SettingsFile, tier: RiskTier, value: unknown, installe
 }
 
 /** The load-time check a rung fails, if any, in this order: the ban list,
- *  the allowed-model list, then installed. So a banned rung outside the
- *  allow list reports the ban. */
+ *  then installed. So a banned rung that is not installed reports the ban. */
 function failedHardFilter(model: string, inputs: Required<TierMapInputs>): RungDropReason | undefined {
   if (isProhibitedModel(model, inputs.banLists)) return "subagent ban list";
-  if (checkModelScope(model, inputs.modelScope, "explicit")?.severity === "error") return "allowed-model list";
   if (installedModel(model, inputs.installedModels) === undefined) return "not installed";
   return undefined;
 }
@@ -343,7 +336,6 @@ export function emptiedPersonalTiers(personal: unknown, inputs: TierMapInputs): 
 function completeInputs(personal: unknown, inputs: TierMapInputs): Required<TierMapInputs> {
   return {
     installedModels: inputs.installedModels,
-    modelScope: inputs.modelScope ?? HARNESS_MODEL_SCOPE,
     banLists: inputs.banLists ?? banListsFromSettings(personal).banLists,
   };
 }

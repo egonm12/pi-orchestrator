@@ -13,7 +13,6 @@ import { emptyRefreshState } from "../catalog/refresh-lifecycle.ts";
 import { loadClassifierChain } from "./tier-classifier.ts";
 import { tierMapFromSettings, type ResolvedTierMap } from "./tier-map.ts";
 import { DEFAULT_BAN_LISTS } from "../policy/ban-lists.ts";
-import { HARNESS_MODEL_SCOPE } from "../policy/model-resolution.ts";
 import { authorizeRecipient, emptyAuthorization, grantOwnerApproval } from "../recipients/authorization.ts";
 import { routeTask, type ActiveRouter } from "../router/route-task.ts";
 import { usageObservationsPath } from "../router/usage-observations.ts";
@@ -46,18 +45,31 @@ function tierMapWithStandardRungs(standard: unknown): ResolvedTierMap {
   } } } }, undefined);
 }
 
+/** The owner's versioned Sol rung: installed, with the same capabilities as
+ *  gpt-6-sol, and named by no internal list. */
+const SOL_61 = "openai-codex/gpt-6-1-sol";
+const SOL_INFO = INSTALLED_MODEL_INFO.find((model) => model.fullId === "openai-codex/gpt-6-sol");
+assert.ok(SOL_INFO);
+const SOL_61_INFO = { ...SOL_INFO, id: "gpt-6-1-sol", fullId: SOL_61 };
+const ROUTER_INSTALLED = [...INSTALLED_MODEL_INFO, SOL_61_INFO];
+
+/** The pinned catalog, plus a gpt-6-1-sol entry priced as gpt-6-sol, so the
+ *  allowance preflight can bound its cost as it would for a catalogued model. */
+function routerCatalog() {
+  const catalog = buildCatalog({ modelIds: [...INSTALLED_MODEL_IDS], now: NOW });
+  const sol = catalog.entries["openai-codex/gpt-6-sol"];
+  assert.ok(sol);
+  return { ...catalog, entries: { ...catalog.entries, [SOL_61]: { ...sol, model: SOL_61, id: "gpt-6-1-sol" } } };
+}
+
 function tierMapWithElevatedRungs(elevated: readonly string[]): ResolvedTierMap {
-  const solInfo = INSTALLED_MODEL_INFO.find((model) => model.fullId === "openai-codex/gpt-6-sol");
-  assert.ok(solInfo);
-  const sol61Info = { ...solInfo, id: "gpt-6-1-sol", fullId: "openai-codex/gpt-6-1-sol" };
   const map = tierMapFromSettings({ orchestrator: { routing: { tiers: {
     mechanical: FIXTURE_TIERS.mechanical,
     standard: FIXTURE_TIERS.standard,
     elevated,
     critical: ["openai-codex/gpt-6-1-sol:xhigh", `${OPUS_55}:high-xhigh`],
   } } } }, undefined, {
-    installedModels: [...INSTALLED_MODEL_INFO, sol61Info],
-    modelScope: HARNESS_MODEL_SCOPE,
+    installedModels: ROUTER_INSTALLED,
     banLists: OWNER_BAN_LISTS,
   });
   assert.ok(map);
@@ -72,7 +84,7 @@ function stateFolder(t: { after(callback: () => void): void }): string {
 }
 
 function routerFor(stateDir: string, tierMap: ResolvedTierMap = tierMapWithStandardRungs([`${ANTHROPIC}:medium`, `${CODEX}:medium`])): ActiveRouter {
-  const catalog = buildCatalog({ modelIds: [...INSTALLED_MODEL_IDS], now: NOW });
+  const catalog = routerCatalog();
   const evidence: RoutingEvidence = {
     catalog,
     refreshState: emptyRefreshState(),
@@ -88,7 +100,7 @@ function routerFor(stateDir: string, tierMap: ResolvedTierMap = tierMapWithStand
     owner: new TaskAllowanceOwner(newTaskLedger({ taskId: "low-usage-repro", allowanceUsd: 5 })),
     recordDir: join(stateDir, "routing-records"),
     usagePath: usageObservationsPath(stateDir),
-    installedModels: INSTALLED_MODEL_INFO,
+    installedModels: ROUTER_INSTALLED,
   };
 }
 
@@ -200,22 +212,23 @@ test("a balanced tier with only a Claude rung still selects that low-usage provi
   assert.deepEqual(result.route.lowUsageProviders, ["anthropic"]);
 });
 
-test("the configured gpt-6-1-sol elevated rung is dropped before low-usage balancing", async (t) => {
+test("the configured gpt-6-1-sol elevated rung survives and wins when Anthropic is low (ADR 0023)", async (t) => {
   const stateDir = stateFolder(t);
   saveUsage(stateDir);
-  const map = tierMapWithElevatedRungs(["openai-codex/gpt-6-1-sol:high", `${OPUS_55}:low-high`]);
+  const map = tierMapWithElevatedRungs([`${SOL_61}:high`, `${OPUS_55}:low-high`]);
 
   const result = await routeAtTier(stateDir, "elevated", map);
 
-  assert.deepEqual(map.tiers.elevated.map((rung) => rung.model), [OPUS_55]);
-  assert.ok(map.drops.some((drop) => "rung" in drop && drop.rung === "openai-codex/gpt-6-1-sol:high" && drop.reason === "allowed-model list"));
+  assert.deepEqual(map.tiers.elevated.map((rung) => rung.model), [SOL_61, OPUS_55]);
+  assert.deepEqual(map.drops, []);
   assert.equal(result.route.ok, true);
   if (!result.route.ok) return;
-  assert.equal(result.route.rung.model, "anthropic/claude-opus-5-5");
+  assert.equal(result.route.rung.model, SOL_61);
+  assert.deepEqual(result.route.removed, []);
   assert.deepEqual(result.route.lowUsageProviders, ["anthropic"]);
 });
 
-test("an allowed Codex elevated rung wins when Anthropic is low", async (t) => {
+test("the gpt-6-sol Codex elevated rung wins when Anthropic is low", async (t) => {
   const stateDir = stateFolder(t);
   saveUsage(stateDir);
   const map = tierMapWithElevatedRungs(["openai-codex/gpt-6-sol:high", `${OPUS_55}:low-high`]);

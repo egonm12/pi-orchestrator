@@ -1,10 +1,5 @@
-import {
-  checkModelScope,
-  type ModelScopeCheckRule,
-} from "../models/model-scope.ts";
 import { lookup, type ModelCatalog } from "../catalog/model-catalog.ts";
 import { isProhibitedModel, subagentBanListReason, type BanLists } from "../policy/ban-lists.ts";
-import { HARNESS_MODEL_SCOPE } from "../policy/model-resolution.ts";
 import { approvedRecipients, type RecipientAuthorization } from "../recipients/authorization.ts";
 import {
   checkRecipient,
@@ -65,10 +60,9 @@ export interface RouterEvidence {
   readonly allowance: BudgetPreflightConstraint;
   /** Ticket 07's store of approved data recipients. */
   readonly authorization: RecipientAuthorization;
-  /** Defaults to the configured subagent ban list. */
+  /** Defaults to the configured subagent ban list, the only rule that
+   *  removes a model by name (ADR 0023). */
   readonly banLists?: BanLists;
-  /** Defaults to ticket 04's `HARNESS_MODEL_SCOPE`. */
-  readonly modelScope?: ModelScopeCheckRule;
   /** A rung this worker's routing constraints exclude. Only that model at
    *  that effort is removed, in every tier. */
   readonly excludedRung?: ConstraintRung;
@@ -216,8 +210,6 @@ export function failedHardFilter(rung: ConstraintRung, evidence: RouterEvidence)
   if (isProhibitedModel(model, evidence.banLists)) {
     return { reason: "subagent ban list", detail: subagentBanListReason(model, evidence.banLists) };
   }
-  const scope = checkModelScope(model, evidence.modelScope ?? HARNESS_MODEL_SCOPE, "explicit");
-  if (scope?.severity === "error") return { reason: "allowed-model list", detail: scope.message };
 
   const provider = providerOf(model);
   const usage = evidence.providerUsage[provider];

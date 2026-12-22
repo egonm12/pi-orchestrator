@@ -179,7 +179,7 @@ export async function runInit(args: string, ctx: InitContext, options: InitOptio
     ? { tiers: existingTiers as Record<RiskTier, string[]>, classifier: existingClassifier ?? starter?.classifier ?? "", skipped: starter?.skipped ?? [] }
     : undefined;
   const routingDefaults = starter ?? existingAsDefault;
-  if (!starter) say("pi-orchestrator: no installed model qualifies for an automatic starter tier map (allowed-model list, ban list, published price).", "warning");
+  if (!starter) say("pi-orchestrator: no installed model qualifies for an automatic starter tier map (ban list, published price).", "warning");
   // No or Escape at the edit question keeps the map. Yes opens the classifier
   // and tier pickers with eligible current picks preselected, so the owner can
   // change them or keep them on Enter.

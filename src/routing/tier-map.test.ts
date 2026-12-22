@@ -6,7 +6,6 @@ import { test } from "node:test";
 import type { ModelInfo } from "../models/model-info.ts";
 import { INSTALLED_MODEL_IDS } from "../fixtures/installed-models.ts";
 import { INSTALLED_MODEL_INFO } from "../fixtures/installed-model-info.ts";
-import { HARNESS_ALLOW_PATTERNS, HARNESS_MODEL_SCOPE } from "../policy/model-resolution.ts";
 import { loadTierMap, tierMapFromSettings, type ResolvedTierMap, type TierMapInputs } from "./tier-map.ts";
 import { OWNER_BAN_LIST_SETTINGS, useOwnerBanLists } from "../fixtures/owner-ban-lists.ts";
 
@@ -44,7 +43,7 @@ const GEMINI: ModelInfo = {
   thinkingLevelMap: { off: null, minimal: null, low: "low", medium: "medium", high: "high", xhigh: null, max: null },
 };
 
-const INPUTS: TierMapInputs = { installedModels: INSTALLED_MODEL_INFO, modelScope: HARNESS_MODEL_SCOPE };
+const INPUTS: TierMapInputs = { installedModels: INSTALLED_MODEL_INFO };
 const WITH_GEMINI_INSTALLED: TierMapInputs = { ...INPUTS, installedModels: [...INSTALLED_MODEL_INFO, GEMINI] };
 
 const personalRungs = (tier: readonly string[]) => tier.map((rung) => ({ rung, origin: "personal" }));
@@ -133,7 +132,7 @@ test("a tier listing three rungs from three providers loads all three in order",
   const map = tierMapFromSettings(
     { orchestrator: { routing: { tiers: { ...EXAMPLE_TIERS, standard } } } },
     undefined,
-    { ...WITH_GEMINI_INSTALLED, modelScope: { ...HARNESS_MODEL_SCOPE, allow: [...HARNESS_ALLOW_PATTERNS, GEMINI.fullId] } },
+    WITH_GEMINI_INSTALLED,
   );
   assert.deepEqual(rungsByTier(map).standard, personalRungs(standard));
   assert.deepEqual(
@@ -191,7 +190,7 @@ test("a project file without orchestrator.routing.tiers leaves the personal map 
 // Project drops (story 10)
 // ---------------------------------------------------------------------------
 
-test("project rungs on the subagent ban list or outside the allowed-model list are dropped with their reason, tier, rung and origin", () => {
+test("project rungs on the subagent ban list are dropped with their reason, tier, rung and origin; an installed model of any provider is kept", () => {
   const project = projectTiers({
     elevated: [
       "anthropic/claude-fable-5:high",
@@ -203,12 +202,11 @@ test("project rungs on the subagent ban list or outside the allowed-model list a
   const map = tierMapFromSettings(examplePersonal(), project, WITH_GEMINI_INSTALLED);
   assert.deepEqual(rungsByTier(map), {
     ...EXAMPLE_BY_TIER,
-    elevated: projectRungs(["anthropic/claude-sonnet-5:high"]),
+    elevated: projectRungs(["google/gemini-3.1-pro-preview:high", "anthropic/claude-sonnet-5:high"]),
   });
   assert.deepEqual(map!.drops, [
     { tier: "elevated", rung: "anthropic/claude-fable-5:high", origin: "project", reason: "subagent ban list" },
     { tier: "elevated", rung: "openai-codex/gpt-6-astra:low", origin: "project", reason: "subagent ban list" },
-    { tier: "elevated", rung: "google/gemini-3.1-pro-preview:high", origin: "project", reason: "allowed-model list" },
   ]);
 
   assert.deepEqual(loadFromFiles(examplePersonal(), project, WITH_GEMINI_INSTALLED), map);
@@ -407,7 +405,7 @@ test("fails closed naming the key: a personal file missing one of the four tiers
 // recorded reason; only a personal tier emptied by drops fails closed)
 // ---------------------------------------------------------------------------
 
-test("personal rungs on the subagent ban list or outside the allowed-model list are dropped with origin personal and the rest of the tier kept", () => {
+test("personal rungs on the subagent ban list are dropped with origin personal and the rest of the tier kept", () => {
   const personal = withPersonalTiers({
     ...EXAMPLE_TIERS,
     standard: ["openai-codex/gpt-6-sol:medium", "google/gemini-3.1-pro-preview:medium"],
@@ -416,11 +414,10 @@ test("personal rungs on the subagent ban list or outside the allowed-model list 
   const map = tierMapFromSettings(personal, undefined, WITH_GEMINI_INSTALLED);
   assert.deepEqual(rungsByTier(map), {
     ...EXAMPLE_BY_TIER,
-    standard: personalRungs(["openai-codex/gpt-6-sol:medium"]),
+    standard: personalRungs(["openai-codex/gpt-6-sol:medium", "google/gemini-3.1-pro-preview:medium"]),
     critical: personalRungs(["anthropic/claude-opus-5:xhigh"]),
   });
   assert.deepEqual(map!.drops, [
-    { tier: "standard", rung: "google/gemini-3.1-pro-preview:medium", origin: "personal", reason: "allowed-model list" },
     { tier: "critical", rung: "anthropic/claude-fable-5:max", origin: "personal", reason: "subagent ban list" },
   ]);
 
@@ -485,14 +482,14 @@ test("fails closed naming the key: a personal tier whose every rung is not insta
   );
 });
 
-test("the ban list and the allowed-model list are reported before not installed", () => {
+test("the ban list is reported before not installed", () => {
   const project = projectTiers({
     elevated: ["openai/fable-1:high", "google/gemini-3.1-pro-preview:high", "anthropic/claude-sonnet-5:high"],
   });
   const map = tierMapFromSettings(examplePersonal(), project, INPUTS);
   assert.deepEqual(map!.drops, [
     { tier: "elevated", rung: "openai/fable-1:high", origin: "project", reason: "subagent ban list" },
-    { tier: "elevated", rung: "google/gemini-3.1-pro-preview:high", origin: "project", reason: "allowed-model list" },
+    { tier: "elevated", rung: "google/gemini-3.1-pro-preview:high", origin: "project", reason: "not installed" },
   ]);
 });
 

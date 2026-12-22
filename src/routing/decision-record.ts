@@ -46,7 +46,7 @@ import type { HopOutcome, TierClassification } from "./tier-classifier.ts";
 import type { ResolvedTierMap, TierMapDrop, TierOrder, TierRung } from "./tier-map.ts";
 import type { LadderSkippedRung } from "./effort-ladder.ts";
 import type { EffortJudgeKind } from "./effort-judge.ts";
-import { LADDER_SKIP_REASONS } from "./skip-reasons.ts";
+import { RECORDED_SKIP_REASONS } from "./skip-reasons.ts";
 import type { RemovedRung, RoutingConstraints, TierRouteDecision } from "./tier-router.ts";
 
 export const DECISION_RECORD_SCHEMA_VERSION = "decision-record/3";
@@ -802,7 +802,7 @@ export function validateRoutingRecord(value: unknown): RoutingRecord {
       eachObject(value, "skipped", "", (entry, path) => {
         checkKeys(entry, path, ["tier", "rung", "model", "reason", "detail"]);
         oneOf(entry, "tier", path, RISK_TIERS);
-        oneOf(entry, "reason", path, LADDER_SKIP_REASONS);
+        oneOf(entry, "reason", path, RECORDED_SKIP_REASONS);
         for (const key of ["rung", "model", "detail"]) stringAt(entry, key, path, { nonBlank: true });
       });
       // A placed climb needs a tier map, which routing off does not load.
