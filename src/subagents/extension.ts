@@ -42,6 +42,7 @@ import { readRoutingRecords, type RoutingRecord } from "../routing/decision-reco
 import { stateDir } from "../router/extension.ts";
 import { readUsageObservations, usageObservationsPath } from "../router/usage-observations.ts";
 import { usageLine } from "./usage-line.ts";
+import { registerBackgroundWorkStatus } from "./program-status.ts";
 
 // The subagents extension (ADR 0007): a third pi extension, separate from the
 // router and the guard, with a `subagents` tool. Each call starts a worker in
@@ -893,6 +894,8 @@ export function createSubagentsExtension(overrides: Partial<SubagentsDependencie
     // compaction or a queued continuation keeps the orchestrator running.
     pi.on("agent_start", (_event, ctx) => { if (!isWorkerSession(ctx)) workerBoard().setOrchestratorState("running"); });
     pi.on("agent_settled", (_event, ctx) => { if (!isWorkerSession(ctx)) workerBoard().setOrchestratorState("idle"); });
+    // The terminal sees working while background workers run after the orchestrator's run settled (program-status.ts).
+    registerBackgroundWorkStatus(pi, workerBoard());
     // The exploration nudge reminds the orchestrator to delegate research (exploration-nudge.ts).
     const explorationNudge = registerExplorationNudge(pi, logOnce);
     // The orchestrator's git commit and git push always run, and their result and a turn end name the unjudged edits (commit-gate.ts).
