@@ -1,0 +1,2 @@
+import { execFileSync } from "node:child_process"; import { copyFileSync } from "node:fs"; import { fileURLToPath } from "node:url"; import { join, dirname } from "node:path";
+export default async ({ workdir }: {workdir:string; answer:string}) => { try { copyFileSync(join(dirname(fileURLToPath(import.meta.url)), "hidden.test.ts"), join(workdir, "test", "hidden.test.ts")); execFileSync("node", ["--test"], {cwd:workdir, stdio:"pipe"}); return {pass:true,details:"tests pass"}; } catch { return {pass:false,details:"tests fail"}; } };

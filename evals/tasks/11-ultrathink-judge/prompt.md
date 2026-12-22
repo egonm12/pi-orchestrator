@@ -1,0 +1,1 @@
+A short follow-up that says “ultrathink” is keeping the current effort instead of asking the effort judge to choose a new one. Please fix this: messages containing ultrathink should be judged even when they would otherwise count as short follow-ups, regardless of capitalization. Add coverage for the short forms that reproduce it.

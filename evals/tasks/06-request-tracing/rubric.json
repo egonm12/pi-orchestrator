@@ -1,0 +1,9 @@
+{
+  "facts": [
+    "Trace IDs are generated with crypto.randomUUID().",
+    "The HTTP request handler creates a trace ID.",
+    "Trace context stores the current trace ID in module-level state.",
+    "The logger reads the current trace ID from trace context.",
+    "Request completion clears the trace ID by setting it to an empty string."
+  ]
+}

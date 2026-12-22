@@ -1,0 +1,23 @@
+[
+ "a call that never ran releases its hold without a charge",
+ "a cheap-sounding model with no capability evidence is not cheapened to",
+ "a delegation that would exceed the remaining allowance is refused before it runs",
+ "a long-lived delegation constraint reads the owner's current ledger",
+ "a metered delegation past the allowance is refused by the real gate, not merely by us",
+ "an approved unboundable metered call holds all remaining allowance",
+ "an in-budget delegation needs no approval at all",
+ "high classification confidence does not escalate",
+ "invalid actual costs cannot mutate accounting or create headroom",
+ "invalid token bounds and catalog prices are rejected before reservation",
+ "mechanical work routes cheaper when the catalog evidences the cheaper model",
+ "regular frames over 300 bash calls stay within twice pi's chat",
+ "reservation ids are lifetime-unique across open and settled entries",
+ "routing considers risk, capability, availability, headroom, privacy and cost",
+ "stage 1 produces a boundary independent of any picker, and pickers are swappable",
+ "stale is not stored, so a persisted value cannot keep claiming to be fresh",
+ "the budget constraint applies the same remaining allowance to a switched-to model",
+ "the catalog and its epistemic layer survive a restart in a fresh process",
+ "the estimate is computed from the catalog's TokenPrice, not a local table",
+ "the output ceiling falls back to the catalog, and is required when absent",
+ "the same task routes sensibly through two differently-shaped provider catalogs"
+]

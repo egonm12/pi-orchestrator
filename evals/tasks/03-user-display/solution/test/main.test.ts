@@ -1,0 +1,1 @@
+import { test } from "node:test"; import { strict as assert } from "node:assert"; import { displayLabel } from "../src/format.ts"; test("formats label", () => assert.equal(displayLabel({first:" Ada ",last:"Lovelace",email:"a@b"}), "Ada Lovelace")); test("falls back to email", () => assert.equal(displayLabel({first:" ",last:"",email:"a@b"}), "a@b"));

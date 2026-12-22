@@ -1,0 +1,8 @@
+{
+  "facts": [
+    "For a worker in a repository, the harness compares its working-tree snapshot from before the run with one taken when the run finishes.",
+    "Each worker has its own working-tree snapshots, so a change made while multiple workers run counts for each worker whose comparison includes that change.",
+    "A command merely running does not by itself make a delegation editing in a repository; edit/write tool calls count directly, while other tool changes are detected by the working-tree comparison.",
+    "When no repository comparison is available, edit and write calls count, as does ctx_execute, and bash commands count when classified neither read-only nor build/test."
+  ]
+}

@@ -1,0 +1,1 @@
+import { test } from "node:test"; import { strict as assert } from "node:assert"; import { invoiceTotal } from "../src/invoice.ts"; test("applies percentage discount before tax",()=>assert.equal(invoiceTotal(200,10,0),180));

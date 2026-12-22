@@ -1,0 +1,1 @@
+How does the harness decide that a delegation edited, and what happens when workers overlap or there is no git repo?

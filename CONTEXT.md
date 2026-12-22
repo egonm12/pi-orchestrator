@@ -234,3 +234,17 @@ _Avoid_: Session affinity, sticky model
 **Failover**:
 Pinning a worker again when its first request fails on a limit error before the rung produced anything: the worker is routed once more, now that the limit error's usage observation removes that provider, and runs on the next surviving rung, on another provider. The worker sees only the new rung's answer. A rate limit later in the run is retried on the pin by pi; when those retries run out, the worker fails. A quota limit later in the run fails the worker at once, as pi never retries it. A limit with no other provider's rung left fails the worker too. The decision record keeps the refused attempt's decision, a failover record linked to it by its time and rung, and the decision for the rung the worker moved to.
 _Avoid_: Retry (that is the effort ladder's new delegation), fallback (the session model after a refusal)
+
+## Evaluating the harness
+
+**Eval task**:
+One prompt, the fixture it runs against and the check that decides whether a run passed. A check is deterministic where it can be; a research task is graded against a rubric of required facts, each present or absent.
+_Avoid_: Test case, benchmark
+
+**Arm**:
+One harness configuration under evaluation, run on the same eval tasks as the others. The single-loop arm is the reference: the session model with no extensions. The orchestrator arm adds only pi-orchestrator.
+_Avoid_: Variant, condition
+
+**Flip**:
+An eval task whose pass rate differs between two arms by two or more runs out of three. Flips, not total scores, show what a harness change broke or fixed.
+_Avoid_: Regression (a flip can go either way)

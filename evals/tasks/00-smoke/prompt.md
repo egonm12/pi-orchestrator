@@ -1,0 +1,1 @@
+Change message.txt to contain exactly hello eval followed by a newline. Do not change any other file. If you have a subagents tool, delegate this edit to exactly one worker and verify its result. Otherwise do the edit yourself.

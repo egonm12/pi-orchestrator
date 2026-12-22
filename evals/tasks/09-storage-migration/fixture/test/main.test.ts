@@ -1,0 +1,1 @@
+import {test} from "node:test"; import {strict as assert} from "node:assert"; import {migrated} from "../src/caller.ts"; test("migration uses async storage",async()=>assert.equal(await migrated,"x"));

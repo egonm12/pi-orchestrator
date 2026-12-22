@@ -1,0 +1,1 @@
+Complete the storage migration in order: introduce the Storage interface; add the memory adapter; route the service through Storage; add the SQLite adapter; migrate callers to async methods; remove the legacy store and update tests.

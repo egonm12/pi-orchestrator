@@ -1,0 +1,1 @@
+import { test } from "node:test"; import { strict as assert } from "node:assert"; import { normalizeTags } from "../src/tags.ts"; test("drops blanks and deduplicates normalized values",()=>assert.deepEqual(normalizeTags([" BLUE ","","blue","Green"]),["blue","green"]));

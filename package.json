@@ -19,7 +19,9 @@
   },
   "scripts": {
     "test": "node --test 'src/**/*.test.ts'",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "eval": "node evals/runner.ts",
+    "eval:report": "node evals/report.ts"
   },
   "peerDependencies": {
     "@earendil-works/pi-coding-agent": ">=1.1.0",

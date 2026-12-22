@@ -1,0 +1,1 @@
+import { test } from "node:test"; import { strict as assert } from "node:assert"; import { normalizeTags } from "../src/tags.ts"; test("trims and lowercases",()=>assert.deepEqual(normalizeTags(["Red"," BLUE "]),["red","blue"]));

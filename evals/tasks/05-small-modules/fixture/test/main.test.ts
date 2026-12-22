@@ -1,0 +1,1 @@
+import {test} from "node:test"; import {strict as assert} from "node:assert"; import {slugify} from "../src/slug.ts"; import {clamp} from "../src/clamp.ts"; import {isEven} from "../src/even.ts"; test("helpers",()=>{assert.equal(slugify("Hello World"),"hello-world");assert.equal(clamp(8,0,5),5);assert.equal(isEven(4),true)});

@@ -1,0 +1,1 @@
+import { test } from "node:test"; import { strict as assert } from "node:assert"; import { shouldRetry } from "../src/retry.ts"; test("allows final retry", () => assert.equal(shouldRetry(3, 3), true));

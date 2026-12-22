@@ -1,0 +1,1 @@
+import type { Storage } from "./storage.ts"; export class Service { private storage: Storage; constructor(storage: Storage) { this.storage = storage; } get(key:string) { return this.storage.get(key); } }
