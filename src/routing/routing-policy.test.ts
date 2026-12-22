@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
+import "../fixtures/pinned-clock.ts";
 import { fileURLToPath } from "node:url";
 import { CAPACITY_MISREADINGS } from "../catalog/epistemic.ts";
 import { buildCatalog, type ModelCatalog } from "../catalog/model-catalog.ts";

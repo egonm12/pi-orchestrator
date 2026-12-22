@@ -4,6 +4,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
+import "../fixtures/pinned-clock.ts";
 import { fileURLToPath } from "node:url";
 import { INSTALLED_MODEL_IDS } from "../fixtures/installed-models.ts";
 import {

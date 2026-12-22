@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import "../fixtures/pinned-clock.ts";
 import { known, unknown } from "../catalog/epistemic.ts";
 import { buildCatalog, type ModelCatalog, type TokenPrice } from "../catalog/model-catalog.ts";
 import {

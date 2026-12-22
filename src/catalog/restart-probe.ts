@@ -29,7 +29,8 @@ const report = {
   taskSuitability: entry.taskSuitability,
   upstreamIdentity: entry.upstreamIdentity,
   // A derived read, to show the freshness layer still works after reload.
-  priceViewFresh: readFact(entry.publishedListPrice, { ttlMs: 30 * 24 * 60 * 60 * 1000 }, Date.now()).state,
+  // Read one day after the snapshot, so its age on the real clock does not matter.
+  priceViewFresh: readFact(entry.publishedListPrice, { ttlMs: 30 * 24 * 60 * 60 * 1000 }, Date.parse(catalog.source.fetchedAt) + 24 * 60 * 60 * 1000).state,
   priceViewStale: readFact(entry.publishedListPrice, { ttlMs: 1 }, Date.now() + 1_000_000).state,
 };
 
