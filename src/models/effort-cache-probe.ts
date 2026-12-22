@@ -57,6 +57,8 @@ export const PROBE_MODELS = {
   haiku: { provider: "anthropic", id: "claude-haiku-5-5", path: CLAUDE_PATH, minimumCacheTokens: 512, startEffort: "low", changedEffort: "high" },
   sonnet: { provider: "anthropic", id: "claude-sonnet-5-5", path: CLAUDE_PATH, minimumCacheTokens: 512, startEffort: "low", changedEffort: "high" },
   opus: { provider: "anthropic", id: "claude-opus-5-5", path: CLAUDE_PATH, minimumCacheTokens: 512, startEffort: "low", changedEffort: "high" },
+  "sonnet-5-6": { provider: "anthropic", id: "claude-sonnet-5-6", path: CLAUDE_PATH, minimumCacheTokens: 512, startEffort: "low", changedEffort: "high" },
+  "opus-5-6": { provider: "anthropic", id: "claude-opus-5-6", path: CLAUDE_PATH, minimumCacheTokens: 512, startEffort: "low", changedEffort: "high" },
   astra: { provider: "openai-codex", id: "gpt-6-astra", path: OPENAI_PATH, minimumCacheTokens: 1024, startEffort: "low", changedEffort: "high" },
   sol: { provider: "openai-codex", id: "gpt-6.1-sol", path: OPENAI_PATH, minimumCacheTokens: 1024, startEffort: "low", changedEffort: "high" },
 } as const satisfies Record<string, ProbeModel>;

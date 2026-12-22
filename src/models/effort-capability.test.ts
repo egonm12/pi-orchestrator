@@ -14,11 +14,13 @@ function installed(fullId: string): ModelInfo {
   return model;
 }
 
-test("the measured list holds the three Claude 5.5 models the cache probe kept", () => {
+test("the measured list holds the Claude 5.5 and 5.6 models the cache probe kept", () => {
   assert.deepEqual([...MEASURED_EFFORT_CACHE_MODELS], [
     "anthropic/claude-haiku-5-5",
     "anthropic/claude-sonnet-5-5",
     "anthropic/claude-opus-5-5",
+    "anthropic/claude-sonnet-5-6",
+    "anthropic/claude-opus-5-6",
   ]);
 });
 

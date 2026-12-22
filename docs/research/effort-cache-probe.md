@@ -1,6 +1,6 @@
 # Effort cache probe
 
-Bean: pi-orchestrator-zv3l. Live run: 2026-10-09 (local time). Decision record: [ADR 0018](../adr/0018-dynamic-effort-per-incoming-message.md).
+Bean: pi-orchestrator-zv3l. Live runs: 2026-10-09 and, for the Claude 5.6 models, 2026-12-22 (local time). Decision record: [ADR 0018](../adr/0018-dynamic-effort-per-incoming-message.md).
 
 The probe asks, per model, whether an effort change made mid-conversation through the cache-safe path keeps the prompt cache, and whether a change placed after a tool_result-only turn reaches that reply. Code: `src/models/effort-cache-probe.ts` (payloads and verdicts, tested), `src/live-check/effort-cache-probe.ts` (the pi extension that swaps the payload) and `src/live-check/run-effort-cache-probe.ts` (the runner). Nothing is committed.
 
@@ -13,6 +13,8 @@ Each row is one model with one probe of seven requests: R1 writes the cache, R2 
 | claude-haiku-5-5 | Claude per-message effort (beta `mid-conversation-output-config-2026-07-01`) | yes: R2 read 1,421 tokens, C2 read 1,421. NC also read 1,421, so the test did not discriminate (see below) | not applied: TB 86 reasoning tokens, TA 97, TH 217 (share -0.09) | R1 write 1,421; R2 reasoning 291; C2 192; NC 255; TA 97; TB 86; TH 217 | 2026-10-09 |
 | claude-sonnet-5-5 | same | yes: 1,421 and 1,421. NC read 1,421, so the test did not discriminate | not applied: TB 0, TA 0, TH 61 | R1 write 1,421; R2 reasoning 114; C2 108; NC 115; TA 0; TB 0; TH 61 | 2026-10-09 |
 | claude-opus-5-5 | same | yes: 1,421 and 1,421. NC read 1,421, so the test did not discriminate | inconclusive: no span to read against (TA, TB and TH all 109 output tokens) | R1 write 1,421; R2 output 106; C2 103; NC 98; TA 109; TB 109; TH 109. Reasoning was 47 on every request | 2026-10-09 |
+| claude-sonnet-5-6 | same | yes: 1,420 and 1,420. NC read 1,420, so the test did not discriminate | not applied: TB 0, TA 0, TH 47 | R1 write 1,420; R2 reasoning 47; C2 0; NC 47; TA 0; TB 0; TH 47 | 2026-12-22 |
+| claude-opus-5-6 | same | yes: 1,420 and 1,420. NC read 1,420, so the test did not discriminate | inconclusive: no span to read against (TA, TB and TH all 0) | R1 write 1,420; R2 reasoning 0; C2 0; NC 47; TA 0; TB 0; TH 0 | 2026-12-22 |
 | gpt-6-astra | OpenAI `configuration_update` input item, request-level effort unchanged | not measured: no request cached (cached 0, written 0 on 1,830 to 1,889 input tokens) | inconclusive: TA 32, TB 63, TH 35 reasoning tokens (the reference is 3 above the control) | R1 input 1,830; R2 reasoning 58; C2 36; NC 58; TA 32; TB 63; TH 35 | 2026-10-09 |
 | gpt-6.1-sol | same | not measured: no request cached (cached 0, written 0 on 1,830 to 1,889). `prompt_cache_options` rejected | inconclusive: TA 35, TB 42, TH 61 (the reference is 26 above the control, under the 30 needed; share 0.27) | R1 input 1,830; R2 reasoning 64; C2 30; NC 69; TA 35; TB 42; TH 61 | 2026-10-09 |
 
@@ -20,7 +22,7 @@ Reading the columns: `cR` is cache read, `cW` cache write, `in` uncached input, 
 
 ## What the table does not show
 
-- **The Claude cache test could not fail.** The negative control (the top-level effort changed, no per-message change) kept the cache on all three models. The docs say a top-level change restarts the cache. This probe did not reproduce that, so the "yes" shows only that the per-message change did not break a cache that the top-level change did not break either. The likely reason is the probe's history: its assistant turns are plain text, while a real session carries thinking blocks, and the docs' claim is about that case. Not measured here.
+- **The Claude cache test could not fail.** The negative control (the top-level effort changed, no per-message change) kept the cache on every Claude model probed. The docs say a top-level change restarts the cache. This probe did not reproduce that, so the "yes" shows only that the per-message change did not break a cache that the top-level change did not break either. The likely reason is the probe's history: its assistant turns are plain text, while a real session carries thinking blocks, and the docs' claim is about that case. Not measured here.
 - **Single samples.** Each arm is one request. A reasoning move of a few tokens is noise. On Sonnet and Opus, the new-turn effort move is within what one sample can show. The verdicts read positions between the control and the reference, not proofs.
 - **GPT-6 caching.** Neither model cached anything through the Codex route in any configuration tried (see the findings). Without a cache, "cache kept" cannot be judged. Under the ADR's rule (only models where a live pair shows the cache surviving may carry a dynamic rung), GPT-6 stays ineligible on this route.
 
@@ -129,6 +131,8 @@ Every pi request that reached a provider, in order. Log directories are under th
 | gpt-6.1-sol | R1 with `prompt_cache_options: {mode: implicit}` | error: same message. Run stopped | `sol-uA7ZTf` |
 | gpt-6.1-sol | R1 with `reasoning.context: all_turns` | replied, no cache | `sol-vIYTfP` |
 | gpt-6.1-sol | R1 with the notes as a user message and `context: all_turns` | replied, no cache | `sol-5tg2hC` |
+| claude-sonnet-5-6 | one probe, same design, pi 1.4.0 | 7 requests, all replied | `sonnet-5-6-2WRWZB` |
+| claude-opus-5-6 | one probe, same design, pi 1.4.0 | 7 requests, all replied | `opus-5-6-sseMIf` |
 
 Totals: 27 Anthropic requests (Haiku 13, Sonnet 7, Opus 7), all replied. 33 OpenAI requests, two of which returned the error above and stopped their run. One attempt never reached a provider: a pi run with a different agent directory was refused by the orchestrator guard, so the runner uses the default settings instead.
 

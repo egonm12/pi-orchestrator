@@ -29,7 +29,7 @@ import { scrubText } from "./quota-capture.ts";
 // only usage numbers, stop reasons and scrubbed error text.
 //
 // Usage (spends model quota, so `--confirm` is required):
-//   node src/live-check/run-effort-cache-probe.ts <haiku|sonnet|opus|astra|sol> --confirm [--only=R1,C2]
+//   node src/live-check/run-effort-cache-probe.ts <haiku|sonnet|opus|sonnet-5-6|opus-5-6|astra|sol> --confirm [--only=R1,C2]
 // `--only` runs a subset of the steps (a diagnostic) and prints no verdicts.
 
 const STEP_TIMEOUT_MS = 240_000;

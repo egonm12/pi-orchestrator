@@ -7,12 +7,15 @@ import type { ModelInfo } from "./model-info.ts";
 // kept. The flag alone is not enough: a model stays out of the list until a
 // live probe run shows its cache kept (docs/research/effort-cache-probe.md).
 
-/** Lower-case `provider/id`. Measured 2026-10-09 with the probe: the cache
- *  was kept on each (docs/research/effort-cache-probe.md, Result). */
+/** Lower-case `provider/id`. Measured with the probe, the 5.5 models on
+ *  2026-10-09 and the 5.6 models on 2026-12-22: the cache was kept on each
+ *  (docs/research/effort-cache-probe.md, Result). */
 export const MEASURED_EFFORT_CACHE_MODELS: readonly string[] = Object.freeze([
   "anthropic/claude-haiku-5-5",
   "anthropic/claude-sonnet-5-5",
   "anthropic/claude-opus-5-5",
+  "anthropic/claude-sonnet-5-6",
+  "anthropic/claude-opus-5-6",
 ]);
 
 /** Why `model` may not carry a dynamic rung, as the end of a sentence that

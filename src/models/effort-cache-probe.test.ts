@@ -213,6 +213,8 @@ test("the probe models are the ones the owner named, with the documented minimum
       ["anthropic", "claude-haiku-5-5", 512],
       ["anthropic", "claude-sonnet-5-5", 512],
       ["anthropic", "claude-opus-5-5", 512],
+      ["anthropic", "claude-sonnet-5-6", 512],
+      ["anthropic", "claude-opus-5-6", 512],
       ["openai-codex", "gpt-6-astra", 1024],
       ["openai-codex", "gpt-6.1-sol", 1024],
     ],
