@@ -22,6 +22,7 @@ import { registerSubagentsStatusTool } from "./status.ts";
 import { runWorker, SUBAGENTS_TOOL, type WorkerResult, type WorkerSetup } from "./worker.ts";
 import { workerBoard, type BoardWorker, type WorkerModelSetup, type WorkerSession } from "./worker-board.ts";
 import { agentLabel, startWorkerWidget, type WorkerWidget } from "./worker-widget.ts";
+import { worktreeOf } from "./worktree.ts";
 import { findWorker, pickWorker, workerListing } from "./worker-picker.ts";
 import { openTranscript, type TranscriptViewExit } from "./transcript-view.ts";
 import { UserSteering, userSteeringNote, type UserSteer, type WorkerSteering } from "./user-steering.ts";
@@ -484,7 +485,8 @@ export function createSubagentsExtension(overrides: Partial<SubagentsDependencie
           const reviewedId = review ?? saved?.review?.delegationId;
           // A retry keeps the failed attempt's label; a reviewer without its own takes the reviewed delegation's.
           const displayLabel = label ?? retried?.label ?? saved?.label ?? (reviewedId === undefined ? undefined : delegationLabel(reviewedId));
-          return board.add({ callId: toolCallId, background, task, ...(agent === undefined ? {} : { agent }), ...(displayLabel === undefined ? {} : { label: displayLabel }),
+          const worktree = worktreeOf(ctx.cwd);
+          return board.add({ callId: toolCallId, background, task, ...(worktree === undefined ? {} : { worktree }), ...(agent === undefined ? {} : { agent }), ...(displayLabel === undefined ? {} : { label: displayLabel }),
             ...(reviewedId === undefined ? {} : { review: reviewedId }),
             ...(delegationId === undefined ? {} : { delegationId }), ...(parentDelegationId === undefined ? {} : { parentDelegationId }),
             model: fork?.model === undefined ? { kind: "routed" } : { kind: "fork", model: fork.model, effort: fork.effort } },

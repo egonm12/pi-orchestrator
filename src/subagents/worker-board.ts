@@ -58,6 +58,8 @@ export interface NewWorker {
   readonly parentDelegationId?: string;
   /** The delegation this worker reviews, for a reviewer (ADR 0010). */
   readonly review?: string;
+  /** The linked git worktree the worker runs in, by name, when it does (bean 26us). */
+  readonly worktree?: string;
   readonly model: WorkerModelSetup;
 }
 

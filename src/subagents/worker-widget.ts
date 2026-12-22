@@ -1,4 +1,5 @@
 import { truncateToVisualLines, type ExtensionUIContext, type Theme, type ThemeColor } from "@earendil-works/pi-coding-agent";
+import { WORKTREE_MARK } from "./worktree.ts";
 import { elapsedMs, type BoardWorker, type Activity, type WorkerBoardView, type WorkerModel, type WorkerState } from "./worker-board.ts";
 
 // The worker widget below the editor (epic a338, faal), drawn as Claude
@@ -157,13 +158,14 @@ function nestIndent(depth: number): string {
 }
 
 /** A worker's row before it is fitted (cml8, rm9t): its name, then its
- *  tier, short rung, elapsed time once it started, and worker state, and
+ *  worktree (`⎇ name`, when it runs in one), tier, short rung, elapsed time once it started, and worker state, and
  *  while it runs its activity in a word. A row that is not running ends with
  *  its state: never with task text, and never with a failure's reason, which
  *  the transcript view shows. */
 function rowParts(row: WidgetRow, now: number): { indent: string; name: string; details: Part[] } {
   const { worker } = row;
-  const details: Part[] = [...(worker.tier === undefined ? [] : [["dim", worker.tier] as Part]), ["dim", rungText(worker.model)]];
+  const details: Part[] = [...(worker.worktree === undefined ? [] : [["accent", `${WORKTREE_MARK} ${worker.worktree}`] as Part]),
+    ...(worker.tier === undefined ? [] : [["dim", worker.tier] as Part]), ["dim", rungText(worker.model)]];
   const elapsed = elapsedMs(worker, now);
   if (elapsed !== undefined) details.push(["dim", formatElapsed(elapsed)]);
   details.push([STATE_COLOR[worker.state], worker.state]);

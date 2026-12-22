@@ -590,3 +590,17 @@ test("focus on a hidden widget is refused; a selected worker that drops out pass
   assert.deepEqual(await stopped, { reason: "left" }, "stopping the widget gives the keyboard back");
   assert.equal(screen.focused, false);
 });
+
+test("a worker in a linked git worktree shows ⎇ and the worktree's name first among its details, one without shows none", () => {
+  const time = clock();
+  const board = new WorkerBoard({ now: time.now });
+  const inTree = board.add({ callId: "call", background: true, task: "Edit", label: "edit", worktree: "feature-x", model: { kind: "routed" } });
+  const plain = board.add({ callId: "call", background: true, task: "Read", label: "read", model: { kind: "routed" } });
+  inTree.started();
+  plain.started();
+  const lines = compact(board, time.now());
+  assert.match(lines[0]!, /^edit · ⎇ feature-x · /);
+  assert.doesNotMatch(lines[1]!, /⎇/);
+  const picker = widgetLines(widgetRows(board.workers(), time.now()), undefined, time.now(), PLAIN, SCREEN);
+  assert.ok(picker.some((line) => line.includes("⎇ feature-x")));
+});
